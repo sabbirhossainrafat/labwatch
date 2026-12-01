@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabWatch — Multi-Laboratory Computer Monitoring</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ROLE WAITING / TRANSITION OVERLAY -->
+  <div id="role-transition-overlay" class="role-transition-overlay hidden">
+    <div class="transition-card">
+      <div class="transition-spinner-wrap">
+        <div class="transition-ring"></div>
+        <div class="transition-icon" id="transition-icon">⚡</div>
+      </div>
+      <div class="transition-role-badge" id="transition-role-badge">ROLE</div>
+      <h2 id="transition-title">Preparing Workspace...</h2>
+      <p id="transition-subtitle">Loading your laboratory environment</p>
+      <div class="transition-progress-track">
+        <div class="transition-progress-bar" id="transition-progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-badge">LW</div>
+        <div>
+          <h1>LabWatch</h1>
+          <p>Multi-Laboratory Computer Monitoring &amp; Fault Reporting</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="form-stack">
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" placeholder="Enter username" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="Enter password" required autocomplete="current-password" />
+        </div>
+        <div id="login-error" class="alert alert-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">Sign in to LabWatch</button>
+      </form>
+
+      <div class="demo-accounts">
+        <span class="demo-title">Quick Demo Credentials</span>
+        <div class="demo-grid">
+          <button type="button" class="demo-chip" data-user="admin" data-pass="admin123">
+            <strong>Admin</strong><span>admin / admin123</span>
+          </button>
+          <button type="button" class="demo-chip" data-user="assistant" data-pass="assistant123">
+            <strong>Assistant</strong><span>assistant / assistant123</span>
+          </button>
+          <button type="button" class="demo-chip" data-user="student" data-pass="student123">
+            <strong>Student</strong><span>student / student123</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-badge">LW</div>
+        <span class="brand-name">LabWatch</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">⊞</span> Dashboard
+        </button>
+        <button class="nav-item" data-view="labs">
+          <span class="nav-icon">▣</span> Laboratories
+        </button>
+        <button class="nav-item" data-view="reports">
+          <span class="nav-icon">⚑</span> Fault reports
+        </button>
+        <button class="nav-item" data-view="history">
+          <span class="nav-icon">◷</span> Status history
+        </button>
+        <button class="nav-item admin-only hidden" data-view="users">
+          <span class="nav-icon">👤</span> User management
+        </button>
+        <button class="nav-item student-only hidden" data-view="settings">
+          <span class="nav-icon">⚙</span> Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-role-label" id="sidebar-user-name">User</div>
+        <div class="user-sub">
+          <span id="sidebar-user-handle">handle</span> •
+          <button id="logout-btn" class="link-btn">Log out</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-toggle" class="menu-toggle" aria-label="Toggle Menu">☰</button>
+          <div>
+            <div class="eyebrow">LABORATORY OVERVIEW</div>
+            <h2 id="page-title">Dashboard</h2>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="role-pill" class="role-pill">Role</span>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view-section">
+          <p class="view-subtitle">Check computer availability before your lab session.</p>
+          <div class="kpi-grid" id="dashboard-kpis"></div>
+
+          <div class="dashboard-split">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Laboratories</h3>
+                  <p class="muted">Overview of computer availability by room</p>
+                </div>
+                <button id="new-lab-btn" class="btn btn-primary btn-sm admin-only hidden">+ Add Room / Lab</button>
+              </div>
+              <div id="dashboard-lab-list" class="lab-list"></div>
+            </div>
+
+            <div class="side-panel">
+              <div class="card">
+                <h3>Status key</h3>
+                <ul class="status-legend">
+                  <li><span class="dot dot-working"></span> Working</li>
+                  <li><span class="dot dot-faulty"></span> Faulty</li>
+                  <li><span class="dot dot-review"></span> Under review</li>
+                  <li><span class="dot dot-maintenance"></span> Maintenance</li>
+                </ul>
+              </div>
+              <div class="card tip-card">
+                <h4 class="tip-title">Quick tip</h4>
+                <p>Open a lab map to find an available PC or click any seat to inspect its status and submit a fault report.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LABORATORIES & SEATING MAP VIEW -->
+        <section id="view-labs" class="view-section hidden">
+          <div class="lab-toolbar">
+            <p class="view-subtitle">Each room can have a custom physical column and row arrangement.</p>
+            <div class="lab-tabs" id="lab-tabs"></div>
+          </div>
+
+          <div class="card seating-container">
+            <div class="seating-header">
+              <div>
+                <h3 id="selected-lab-title">Select a Laboratory</h3>
+                <p class="muted" id="selected-lab-meta">—</p>
+              </div>
+              <div class="seating-header-right">
+                <button id="edit-lab-layout-btn" class="btn btn-outline btn-sm admin-only hidden">✎ Edit Columns &amp; Rows</button>
+                <div class="legend-inline">
+                  <span><span class="dot dot-working"></span> Working</span>
+                  <span><span class="dot dot-faulty"></span> Faulty</span>
+                  <span><span class="dot dot-review"></span> Under review</span>
+                  <span><span class="dot dot-maintenance"></span> Maintenance</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="seating-columns" class="seating-columns"></div>
+            <p class="seating-hint">Select a seat to view its PC ID, location and status or submit a fault report.</p>
+          </div>
+        </section>
+
+        <!-- FAULT REPORTS VIEW -->
+        <section id="view-reports" class="view-section hidden">
+          <p class="view-subtitle">Review reported issues and update the repair status.</p>
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h3>Reported computer issues</h3>
+                <p class="muted">Filter by status, laboratory, or search by PC ID.</p>
+              </div>
+              <button id="open-report-modal-btn" class="btn btn-primary btn-sm">+ Report Fault</button>
+            </div>
+
+            <div class="filters-bar">
+              <select id="filter-report-status">
+                <option value="All">All statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Verified">Verified</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Dismissed">Dismissed</option>
+              </select>
+              <select id="filter-report-lab">
+                <option value="All">All laboratories</option>
+              </select>
+              <input type="text" id="filter-report-search" placeholder="Search report ID, lab or PC ID..." />
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Report ID</th>
+                    <th>Lab / PC</th>
+                    <th>Problem</th>
+                    <th>Reporter</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- STATUS HISTORY VIEW -->
+        <section id="view-history" class="view-section hidden">
+          <p class="view-subtitle">Audit trail of computer status transitions and repair updates.</p>
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h3>Status change log</h3>
+                <p class="muted">Recorded automatically whenever reports or staff update a PC.</p>
+              </div>
+              <select id="filter-history-lab">
+                <option value="All">All laboratories</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Lab / PC</th>
+                    <th>Transition</th>
+                    <th>Changed By</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- USER MANAGEMENT VIEW (ADMIN ONLY) -->
+        <section id="view-users" class="view-section hidden">
+          <p class="view-subtitle">Create accounts, assign lab assistants, and verify student credential requests.</p>
+
+          <!-- Student Credential Verification Requests -->
+          <div class="card" style="margin-bottom: 20px;">
+            <div class="card-header">
+              <div>
+                <h3>Student Username &amp; Password Verification Requests</h3>
+                <p class="muted">Students can only change their username or password after Administrator approval.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Current Username</th>
+                    <th>Requested Username</th>
+                    <th>Requested Password</th>
+                    <th>Status</th>
+                    <th>Verification</th>
+                  </tr>
+                </thead>
+                <tbody id="cred-requests-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- System Users -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>System users</h3>
+                <p class="muted">Manage student, assistant and administrator accounts.</p>
+              </div>
+              <button id="open-add-user-btn" class="btn btn-primary">+ Add user</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Password</th>
+                    <th>Role</th>
+                    <th>Assigned labs</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="info-banner">
+              <strong>Administrator access</strong>
+              <span>An administrator can add another administrator, student or lab assistant, view credentials, and verify student account change requests.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- STUDENT SETTINGS VIEW (STUDENT ONLY) -->
+        <section id="view-settings" class="view-section hidden">
+          <p class="view-subtitle">Request a username or password update. Changes take effect once verified by an Administrator.</p>
+
+          <div class="dashboard-split">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Change Username &amp; Password</h3>
+                  <p class="muted">Enter your desired new credentials below for Administrator verification.</p>
+                </div>
+              </div>
+
+              <form id="student-cred-form" class="form-stack">
+                <div class="form-group">
+                  <label for="sc-username">New Username</label>
+                  <input type="text" id="sc-username" placeholder="Enter new username (min 3 chars)" required />
+                </div>
+                <div class="form-group">
+                  <label for="sc-password">New Password</label>
+                  <input type="text" id="sc-password" placeholder="Enter new password (min 4 chars)" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Submit for Admin Verification</button>
+              </form>
+
+              <div class="mt-24">
+                <h4 style="margin-bottom: 10px;">My Verification Requests</h4>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Requested Username</th>
+                        <th>Requested Password</th>
+                        <th>Status</th>
+                        <th>Submitted</th>
+                      </tr>
+                    </thead>
+                    <tbody id="my-cred-requests-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="side-panel">
+              <div class="card tip-card">
+                <h4 class="tip-title">Verification Policy</h4>
+                <p>For security and lab accountability, student credential updates remain <strong>Pending</strong> until an Administrator reviews and approves them.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <!-- Seat Inspector & Fault Report Modal -->
+    <div id="seat-modal" class="modal hidden">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow" id="seat-modal-lab">LAB</span>
+          <h3 id="seat-modal-title">PC Details</h3>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="seat-meta-grid">
+          <div><small>PC ID</small><strong id="seat-meta-code">—</strong></div>
+          <div><small>Physical Location</small><strong id="seat-meta-loc">—</strong></div>
+          <div><small>Current Status</small><span id="seat-meta-status" class="status-badge">—</span></div>
+          <div><small>Specs</small><span id="seat-meta-specs">—</span></div>
+        </div>
+        <div id="seat-active-report-box" class="alert alert-info hidden"></div>
+
+        <!-- Report Form -->
+        <form id="seat-report-form" class="form-stack mt-16">
+          <h4>Submit Fault Report</h4>
+          <div class="form-group">
+            <label for="seat-problem-category">Problem Category</label>
+            <select id="seat-problem-category" required>
+              <option value="No display">No display</option>
+              <option value="Keyboard issue">Keyboard issue</option>
+              <option value="Mouse issue">Mouse issue</option>
+              <option value="Network issue">Network issue</option>
+              <option value="Power / Boot failure">Power / Boot failure</option>
+              <option value="Software / OS error">Software / OS error</option>
+              <option value="Other hardware fault">Other hardware fault</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="seat-problem-desc">Description</label>
+            <textarea id="seat-problem-desc" rows="3" placeholder="Describe the issue clearly..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Submit Fault Report</button>
+        </form>
+
+        <!-- Staff Direct Status Override -->
+        <div id="seat-staff-controls" class="staff-box hidden">
+          <h4>Staff Direct Status Update</h4>
+          <div class="inline-controls">
+            <select id="seat-override-status">
+              <option value="Working">Working</option>
+              <option value="Under review">Under review</option>
+              <option value="Faulty">Faulty</option>
+              <option value="Maintenance">Maintenance</option>
+            </select>
+            <input type="text" id="seat-override-note" placeholder="Optional update note..." />
+            <button type="button" id="seat-override-btn" class="btn btn-outline">Update</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Update Report Status Modal -->
+    <div id="report-update-modal" class="modal hidden">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow" id="update-report-code">REPORT</span>
+          <h3>Verify &amp; Update Repair Status</h3>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="report-update-form" class="modal-body form-stack">
+        <p id="update-report-summary" class="muted"></p>
+        <div class="form-group">
+          <label for="update-report-status">New Report Status</label>
+          <select id="update-report-status" required>
+            <option value="Pending">Pending (PC → Under review)</option>
+            <option value="Verified">Verified Fault (PC → Faulty)</option>
+            <option value="Maintenance">Maintenance (PC → Maintenance)</option>
+            <option value="Resolved">Resolved (PC → Working)</option>
+            <option value="Dismissed">Dismissed (PC → Working)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="update-report-note">Verification / Repair Note</label>
+          <textarea id="update-report-note" rows="3" placeholder="Technician or lab assistant notes..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Status</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- General Report Modal -->
+    <div id="new-report-modal" class="modal hidden">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">FAULT REPORTING</span>
+          <h3>Report a Computer Issue</h3>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="new-report-form" class="modal-body form-stack">
+        <div class="form-group">
+          <label for="nr-lab">Laboratory</label>
+          <select id="nr-lab" required></select>
+        </div>
+        <div class="form-group">
+          <label for="nr-pc">Computer (Seat)</label>
+          <select id="nr-pc" required></select>
+        </div>
+        <div class="form-group">
+          <label for="nr-category">Problem Category</label>
+          <select id="nr-category" required>
+            <option value="No display">No display</option>
+            <option value="Keyboard issue">Keyboard issue</option>
+            <option value="Mouse issue">Mouse issue</option>
+            <option value="Network issue">Network issue</option>
+            <option value="Power / Boot failure">Power / Boot failure</option>
+            <option value="Software / OS error">Software / OS error</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="nr-desc">Description</label>
+          <textarea id="nr-desc" rows="3" placeholder="Explain what is malfunctioning..." required></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit Report</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="add-user-modal" class="modal hidden">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">USER MANAGEMENT</span>
+          <h3>Add New User Account</h3>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="add-user-form" class="modal-body form-stack">
+        <div class="form-group">
+          <label for="au-name">Full Name</label>
+          <input type="text" id="au-name" placeholder="e.g. Tammam Rahman" required />
+        </div>
+        <div class="form-group">
+          <label for="au-username">Username</label>
+          <input type="text" id="au-username" placeholder="e.g. tammam" required />
+        </div>
+        <div class="form-group">
+          <label for="au-password">Password</label>
+          <input type="password" id="au-password" placeholder="Minimum 4 characters" required />
+        </div>
+        <div class="form-group">
+          <label for="au-role">Role</label>
+          <select id="au-role" required>
+            <option value="Student">Student</option>
+            <option value="Lab Assistant">Lab Assistant</option>
+            <option value="Administrator">Administrator</option>
+          </select>
+        </div>
+        <div id="au-labs-group" class="form-group hidden">
+          <label>Assign Laboratories (for Lab Assistant)</label>
+          <div id="au-labs-checkboxes" class="checkbox-list"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Account</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Add Laboratory Modal (Manual Column & Row Builder) -->
+    <div id="add-lab-modal" class="modal hidden">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">ROOM CONFIGURATION</span>
+          <h3>Add New Room &amp; Seating Layout</h3>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="add-lab-form" class="modal-body form-stack">
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="al-code">Lab Code</label>
+            <input type="text" id="al-code" placeholder="e.g. LAB304" required />
+          </div>
+          <div class="form-group">
+            <label for="al-room">Room Number</label>
+            <input type="text" id="al-room" placeholder="e.g. Room 304" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="al-name">Laboratory / Room Name</label>
+          <input type="text" id="al-name" placeholder="e.g. Computer Lab 304" required />
+        </div>
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label>Manual Columns &amp; Rows Setup</label>
+            <button type="button" id="al-add-col-btn" class="btn btn-outline btn-sm">+ Add Column</button>
+          </div>
+          <div id="al-columns-builder" class="builder-list"></div>
+          <small class="muted">Enter seats per row separated by commas (e.g. <code>3, 3, 3, 3</code> = 4 rows with 3 seats each).</small>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Room</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Edit Existing Room Columns & Rows Modal -->
+    <div id="edit-lab-modal" class="modal hidden">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow" id="el-code-label">ROOM LAYOUT</span>
+
+          <h3>Manually Edit Room Columns &amp; Rows</h3>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="edit-lab-form" class="modal-body form-stack">
+        <input type="hidden" id="el-id" />
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="el-name">Room Name</label>
+            <input type="text" id="el-name" required />
+          </div>
+          <div class="form-group">
+            <label for="el-room">Room Number</label>
+            <input type="text" id="el-room" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label>Columns &amp; Rows Configuration</label>
+            <button type="button" id="el-add-col-btn" class="btn btn-outline btn-sm">+ Add Column</button>
+          </div>
+          <div id="el-columns-builder" class="builder-list"></div>
+          <small class="muted">Customize each column's rows &amp; seat counts according to the physical room condition.</small>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Room Layout</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="edit-user-modal" class="modal hidden">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">USER MANAGEMENT</span>
+          <h3 id="eu-title">Edit User</h3>
+        </div>
+        <button class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <form id="edit-user-form" class="modal-body form-stack">
+        <input type="hidden" id="eu-id" />
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="eu-role">Role</label>
+            <select id="eu-role" required>
+              <option value="Student">Student</option>
+              <option value="Lab Assistant">Lab Assistant</option>
+              <option value="Administrator">Administrator</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="eu-status">Account Status</label>
+            <select id="eu-status" required>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div id="eu-labs-group" class="form-group hidden">
+          <label>Assigned Laboratories</label>
+          <div id="eu-labs-checkboxes" class="checkbox-list"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
